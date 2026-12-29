@@ -52,7 +52,7 @@ section{border-radius:16px;box-shadow:0 8px 28px #0a2e1c14;padding:18px}
 h2{font:700 1.05rem 'Space Grotesk',system-ui,sans-serif}
 button{border-radius:10px;min-height:42px}
 #vol{gap:5px}#vol button{min-height:0}
-.acts button{flex:1}
+.acts button{flex:1}button:disabled{opacity:.45;cursor:default}
 .tot div{border:0;background:var(--bg);border-radius:12px}.tot b{font-family:'Space Grotesk',system-ui,sans-serif;color:var(--ac)}
 .tot div.win{background:var(--hit);color:var(--hitfg)}.tot div.win b{color:var(--hitfg)}
 #q{border-radius:10px}
@@ -71,7 +71,7 @@ summary::after{content:"▾";color:var(--mut)}details[open] summary::after{conte
 <section>
 <h2>Insira o resultado oficial</h2>
 <div id="vol"></div>
-<div class="acts"><button id="clr">Limpar</button></div>
+<div class="acts"><button class="main" id="ver" disabled>Consultar Resultado</button><button id="clr">Limpar</button></div>
 <div id="status" role="status"></div>
 </section>
 <section>
@@ -91,13 +91,17 @@ function start(){
 const $=i=>document.getElementById(i),sel=new Set(),open=new Set(),pad=n=>String(n).padStart(2,"0");
 const people=new Map();D.forEach(([n,...d])=>{if(!people.has(n))people.set(n,[]);people.get(n).push(d)});
 $("base").textContent=`${D.length} jogos de ${people.size} participantes, conforme a planilha de 28/12/2026.`;
-for(let i=1;i<=60;i++){const b=document.createElement("button");b.textContent=pad(i);b.setAttribute("aria-pressed","false");b.onclick=()=>{if(sel.has(i))sel.delete(i);else if(sel.size<6)sel.add(i);render()};$("vol").append(b)}
-$("clr").onclick=()=>{sel.clear();render()};
+for(let i=1;i<=60;i++){const b=document.createElement("button");b.textContent=pad(i);b.setAttribute("aria-pressed","false");b.onclick=()=>{if(sel.has(i))sel.delete(i);else if(sel.size<6)sel.add(i);consulted=false;render()};$("vol").append(b)}
+let consulted=false;
+$("ver").onclick=()=>{consulted=true;render();$("s6").closest("section").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})};
+$("clr").onclick=()=>{sel.clear();consulted=false;render()};
 $("q").oninput=render;
 function render(){
  [...$("vol").children].forEach((b,i)=>b.setAttribute("aria-pressed",sel.has(i+1)));
- const done=sel.size===6,dz=[...sel].sort((a,b)=>a-b).map(pad).join(" ");
- $("status").textContent=!done?`Marque 6 dezenas (${sel.size} de 6).`:`Resultado inserido manualmente: ${dz}. Confira no site da Caixa.`;
+ const full=sel.size===6,done=full&&consulted;
+ $("ver").disabled=!full;
+ const dz=[...sel].sort((a,b)=>a-b).map(pad).join(" ");
+ $("status").textContent=!full?`Marque 6 dezenas (${sel.size} de 6).`:!done?"Toque em Consultar Resultado.":`Resultado inserido manualmente: ${dz}. Confira no site da Caixa.`;
  const t={4:0,5:0,6:0};
  const rows=[...people].map(([n,g])=>{const games=g.map((d,i)=>({d,i,h:done?d.filter(x=>sel.has(x)).length:0}));games.forEach(x=>{if(x.h>=4)t[x.h]++});return{n,games,best:Math.max(...games.map(x=>x.h)),prem:games.filter(x=>x.h>=4).length}});
  rows.sort((a,b)=>b.best-a.best||b.prem-a.prem||a.n.localeCompare(b.n,"pt-BR"));
